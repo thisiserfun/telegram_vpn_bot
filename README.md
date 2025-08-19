@@ -126,3 +126,4 @@ bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.
 - Channel: [@ZanborPanel](https://t.me/ZanborPanel)
 - Group: [@ZanborPanelGap](https://t.me/ZanborPanelGap)
 - Bot: [@ZanborPanelBot](https://t.me/ZanborPanelBot)
+# telegram_vpn_bot

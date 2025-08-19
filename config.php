@@ -3,8 +3,8 @@
 date_default_timezone_set('Asia/Tehran');
 error_reporting(E_ALL ^ E_NOTICE);
 
-$config = ['version' => '2.5', 'domain' => 'https://' . $_SERVER['HTTP_HOST'] . '/' . explode('/', explode('html/', $_SERVER['SCRIPT_FILENAME'])[1])[0], 'token' => '[*TOKEN*]', 'dev' => '[*DEV*]', 'database' => ['db_name' => '[*DB-NAME*]', 'db_username' => '[*DB-USER*]', 'db_password' => '[*DB-PASS*]']];
-
+//$config = ['version' => '2.5', 'domain' => 'https://' . $_SERVER['HTTP_HOST'] . '/' . explode('/', explode('html/', $_SERVER['SCRIPT_FILENAME'])[1])[0], 'token' => '[*TOKEN*]', 'dev' => '[*DEV*]', 'database' => ['db_name' => '[*DB-NAME*]', 'db_username' => '[*DB-USER*]', 'db_password' => '[*DB-PASS*]']];
+$config = ['version' => '2.5', 'domain' => 'https://bot.mokhtal.xyz', 'token' => '7634904016:AAFGGqssGpl-y7FwnF9UQ-yoIkVnXyoZrs4', 'dev' => '6372953586', 'database' => ['db_name' => 'ZanborPanel_RTYBDf5ZDC', 'db_username' => 'pooh2kai', 'db_password' => 'new_password_123']];
 $sql = new mysqli('localhost', $config['database']['db_username'], $config['database']['db_password'], $config['database']['db_name']);
 $sql->set_charset("utf8mb4");
 
@@ -355,6 +355,12 @@ function generateUUID() {
 }
 
 function loginPanelSanayi($address, $username, $password) {
+    $cookie_file = __DIR__ . '/cookie.txt';
+    
+    // اطمینان از اینکه فایل قابل نوشتن است
+    touch($cookie_file);
+    chmod($cookie_file, 0777);
+    
     $ch = curl_init();
     curl_setopt_array($ch, [
         CURLOPT_URL => $address . '/login',
@@ -362,7 +368,10 @@ function loginPanelSanayi($address, $username, $password) {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => http_build_query(['username' => $username, 'password' => $password]),
-        CURLOPT_COOKIEJAR => 'cookie.txt',
+        CURLOPT_COOKIEJAR => $cookie_file,
+        CURLOPT_COOKIEFILE => $cookie_file,
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_SSL_VERIFYHOST => false,
     ]);
     $response = json_decode(curl_exec($ch), true);
     curl_close($ch);
@@ -552,7 +561,7 @@ $send_phone = json_encode(['keyboard' => [
 ], 'resize_keyboard' => true]);
 
 $panel = json_encode(['keyboard' => [
-    [['text' => '📞 اطلاعیه آپدیت ربات']],
+    
     [['text' => '🔑 سیستم احراز هویت']],
     [['text' => '👥 مدیریت آمار ربات'], ['text' => '🌐 مدیریت سرور']],
     [['text' => '📤 مدیریت پیام'], ['text' => '👤 مدیریت کاربران']],

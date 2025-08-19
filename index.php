@@ -1,12 +1,6 @@
 <?php
 
 # -- #
-/**
-* Project name: ZanborPanel
-* Channel: @ZanborPanel
-* Group: @ZanborPanelGap
- * Version: 2.5
-**/
 
 include_once 'config.php';
 include_once 'api/sanayi.php';
@@ -141,12 +135,19 @@ elseif($user['step'] == 'confirm_service' and $text == '☑️ ایجاد سرو
     foreach ([$from_id . '-location.txt', $from_id . '-protocol.txt'] as $file) if (file_exists($file)) unlink($file);
     # ---------------- get all information for create service ---------------- #
     $select_service = $sql->query("SELECT * FROM `service_factors` WHERE `from_id` = '$from_id'")->fetch_assoc();
+    $user_info = bot('getChat', ['chat_id' => $from_id])->result;
+    $first_name_user = str_replace(['_', ' '], '', $user_info->first_name);
+    $last_name_user = str_replace(['_', ' '], '', $user_info->last_name ?? '');
+    
     $location = $select_service['location'];
     $plan = $select_service['plan'];
     $price = $select_service['price'];
     $code = $select_service['code'];
     $status = $select_service['status'];
-    $name = base64_encode($code) . '_' . $from_id;
+    $name = base64_encode($code) . '_' . $first_name_user . '_' . $last_name_user . '_' . $from_id;
+    if(strlen($name) > 50) {
+        $name = base64_encode($code) . '_' . substr($first_name_user, 0, 10) . '_' . $from_id;
+    }
     $get_plan = $sql->query("SELECT * FROM `category` WHERE `name` = '$plan'");
     $get_plan_fetch = $get_plan->fetch_assoc();
     $date = $get_plan_fetch['date'] ?? 0;
@@ -216,7 +217,13 @@ elseif($user['step'] == 'confirm_service' and $text == '☑️ ایجاد سرو
     } elseif ($panel['type'] == 'sanayi') {
 
         include_once 'api/sanayi.php';
-        $xui = new Sanayi($panel['login_link'], $panel['token']);
+        $xui = new Sanayi(
+                $panel['login_link'], 
+                $panel['token'],
+                $panel['username'],
+                $panel['password'],
+                $panel['code']
+            );
         $san_setting = $sql->query("SELECT * FROM `sanayi_panel_setting` WHERE `code` = '{$panel['code']}'")->fetch_assoc();
         $create_service = $xui->addClient($name, $san_setting['inbound_id'], $date, $limit);
         $create_status = json_decode($create_service, true);
@@ -298,8 +305,21 @@ elseif ($text == '🎁 سرویس تستی (رایگان)' and $test_account_set
             if ($panel_fetch['type'] == 'sanayi') {
                 include_once 'api/sanayi.php';
                 $code = rand(111111, 999999);
-                $name = base64_encode($code) . '_' . $from_id;
-                $xui = new Sanayi($panel_fetch['login_link'], $panel_fetch['token']);
+                $user_info = bot('getChat', ['chat_id' => $from_id])->result;
+                $first_name_user = str_replace(['_', ' '], '', $user_info->first_name);
+                $last_name_user = str_replace(['_', ' '], '', $user_info->last_name ?? '');
+                $name = base64_encode($code) . '_' . $first_name_user . '_' . $last_name_user . '_' . $from_id;
+                    
+                    if(strlen($name) > 50) {
+                        $name = base64_encode($code) . '_' . substr($first_name_user, 0, 10) . '_' . $from_id;
+                    }  
+                $xui = new Sanayi(
+                    $panel_fetch['login_link'], 
+                    $panel_fetch['token'],
+                    $panel_fetch['username'],
+                    $panel_fetch['password'],
+                    $panel_fetch['code']
+                );
                 $san_setting = $sql->query("SELECT * FROM `sanayi_panel_setting` WHERE `code` = '{$panel_fetch['code']}'")->fetch_assoc();
                 $create_service = $xui->addClient($name, $san_setting['inbound_id'], $test_account_setting['volume'], ($test_account_setting['time'] / 24));
                 $create_status = json_decode($create_service, true);
@@ -382,7 +402,13 @@ elseif (strpos($data, 'service_status-') !== false) {
 
         include_once 'api/sanayi.php';
         $san_setting = $sql->query("SELECT * FROM `sanayi_panel_setting` WHERE `code` = '{$panel['code']}'")->fetch_assoc();
-        $xui = new Sanayi($panel['login_link'], $panel['token']);
+        $xui = new Sanayi(
+                $panel['login_link'], 
+                $panel['token'],
+                $panel['username'],
+                $panel['password'],
+                $panel['code']
+            );
         $getUser = $xui->getUserInfo(base64_encode($code) . '_' . $from_id, $san_setting['inbound_id']);
         $getUser = json_decode($getUser, true);
         if ($getUser['status']) {
@@ -530,7 +556,13 @@ elseif (strpos($data, 'confirm_extra_time') !== false) {
         } elseif ($service['type'] == 'sanayi') {
             include_once 'api/sanayi.php';
             $panel_setting = $sql->query("SELECT * FROM `sanayi_panel_setting` WHERE `code` = '{$panel['code']}'")->fetch_assoc();
-            $xui = new Sanayi($panel['login_link'], $panel['token']);
+            $xui = new Sanayi(
+                $panel['login_link'], 
+                $panel['token'],
+                $panel['username'],
+                $panel['password'],
+                $panel['code']
+            );
             $getUser = $xui->getUserInfo(base64_encode($service_code) . '_' . $from_id, $panel_setting['inbound_id']);
             $getUser = json_decode($getUser, true);
             if ($getUser['status'] == true) {
@@ -579,7 +611,13 @@ elseif (strpos($data, 'confirm_extra_volume') !== false) {
         } elseif ($service['type'] == 'sanayi') {
             include_once 'api/sanayi.php';
             $panel_setting = $sql->query("SELECT * FROM `sanayi_panel_setting` WHERE `code` = '{$panel['code']}'")->fetch_assoc();
-            $xui = new Sanayi($panel['login_link'], $panel['token']);
+            $xui = new Sanayi(
+                $panel['login_link'], 
+                $panel['token'],
+                $panel['username'],
+                $panel['password'],
+                $panel['code']
+            );
             $getUser = $xui->getUserInfo(base64_encode($service_code) . '_' . $from_id, $panel_setting['inbound_id']);
             $getUser = json_decode($getUser, true);
             if ($getUser['status'] == true) {
@@ -796,35 +834,50 @@ elseif (strpos($data, 'edu') !== false) {
 }
 # ------------ panel ------------ #
 
-$admins = $sql->query("SELECT * FROM `admins`")->fetch_assoc() ?? [];
-if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
+$is_admin = false;
+
+if ($from_id == $config['dev']) {
+    $is_admin = true;
+} else {
+    $check_admin = $sql->query("SELECT * FROM `admins` WHERE `chat_id` = '$from_id' LIMIT 1");
+    if ($check_admin->num_rows > 0) {
+        $is_admin = true;
+    }
+}
+
+if ($is_admin) {
+
+    if ($text == 'تست ادمین') {
+        sendMessage($from_id, "✅ شما ادمین هستید!");
+    }
+
     if (in_array($text, ['/panel', 'panel', '🔧 مدیریت', 'پنل', '⬅️ بازگشت به مدیریت'])) {
         step('panel');
-        sendMessage($from_id, "👮‍♂️ - سلام ادمین [ <b>$first_name</b> ] عزیز !\n\n⚡️به پنل مدیریت ربات خوش آمدید.\n🗃 ورژن فعلی ربات : <code>{$config['version']}</code>\n\n⚙️ جهت مدیریت ربات ، یکی از گزینه های زیر را انتخاب کنید.\n\n🐝 | برای اطلاع از تمامی آپدیت ها و نسخه های بعدی ربات زنبور پنل در کانال زنبور پنل عضو شید :↓\n◽️@ZanborPanel\n🐝 و همچنین برای نظر دهی آپدیت یا باگ ها به گروه زنبور پنل بپیوندید :↓\n◽️@ZanborPanelGap", $panel);    
+        sendMessage($from_id, "👮‍♂️ - سلام ادمین [ <b>$first_name</b> ] عزیز !\n\n⚡️به پنل مدیریت ربات خوش آمدید.\n🗃 ورژن فعلی ربات : <code>{$config['version']}</code>\n\n⚙️ جهت مدیریت ربات ، یکی از گزینه های زیر را انتخاب کنید.\n\n ", $panel);    
     }
     
     elseif($text == '👥 مدیریت آمار ربات'){
-        sendMessage($from_id, "👋 به مدیریت آمار کلی ربات خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید:\n\n◽️@ZanborPanel", $manage_statistics);
+        sendMessage($from_id, "👋 به مدیریت آمار کلی ربات خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید:\n\n◽️@redashinidime", $manage_statistics);
     }
     
     elseif($text == '🌐 مدیریت سرور'){
-        sendMessage($from_id, "⚙️ به مدیریت پلن ها خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@ZanborPanel", $manage_server);
+        sendMessage($from_id, "⚙️ به مدیریت پلن ها خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@redashinidime", $manage_server);
     }
     
     elseif($text == '👤 مدیریت کاربران'){
-        sendMessage($from_id, "👤 به مدیریت کاربران خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@ZanborPanel", $manage_user);
+        sendMessage($from_id, "👤 به مدیریت کاربران خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@redashinidime", $manage_user);
     }
     
     elseif($text == '📤 مدیریت پیام'){
-        sendMessage($from_id, "📤 به مدیریت پیام خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@ZanborPanel", $manage_message);
+        sendMessage($from_id, "📤 به مدیریت پیام خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@redashinidime", $manage_message);
     }
     
     elseif($text == '👮‍♂️مدیریت ادمین'){
-        sendMessage($from_id, "👮‍♂️ به مدیریت ادمین خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@ZanborPanel", $manage_admin);
+        sendMessage($from_id, "👮‍♂️ به مدیریت ادمین خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@redashinidime", $manage_admin);
     }
     
     elseif($text == '⚙️ تنظیمات'){
-        sendMessage($from_id, "⚙️️ به تنظیمات ربات خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@ZanborPanel", $manage_setting);
+        sendMessage($from_id, "⚙️️ به تنظیمات ربات خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@redashinidime", $manage_setting);
     }
     
     
@@ -911,14 +964,14 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
         $state2 = $sql->query("SELECT `status` FROM `users` WHERE `status` = 'inactive'")->num_rows;
         $state3 = $sql->query("SELECT `status` FROM `users` WHERE `status` = 'active'")->num_rows;
         $state4 = $sql->query("SELECT `status` FROM `factors` WHERE `status` = 'yes'")->num_rows;
-        sendMessage($from_id, "⚙️ آمار ربات شما به شرح زیر می‌باشد :↓\n\n▫️تعداد کل کاربر ربات : <code>$state1</code> عدد\n▫️تعداد کاربر های مسدود : <code>$state2</code> عدد\n▫️تعداد کاربر های آزاد : <code>$state3</code> عدد\n\n🔢 تعداد کل پرداختی : <code>$state4</code> عدد\n\n🤖 @ZanborPanel", $manage_statistics);
+        sendMessage($from_id, "⚙️ آمار ربات شما به شرح زیر می‌باشد :↓\n\n▫️تعداد کل کاربر ربات : <code>$state1</code> عدد\n▫️تعداد کاربر های مسدود : <code>$state2</code> عدد\n▫️تعداد کاربر های آزاد : <code>$state3</code> عدد\n\n🔢 تعداد کل پرداختی : <code>$state4</code> عدد\n\n🤖 @redashinidime", $manage_statistics);
     }
     
     // ----------- manage servers ----------- //
     elseif ($text == '❌ انصراف و بازگشت') {
         step('none');
         if (file_exists('add_panel.txt')) unlink('add_panel.txt');
-        sendMessage($from_id, "⚙️ به مدیریت پلن ها خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@ZanborPanel", $manage_server);
+        sendMessage($from_id, "⚙️ به مدیریت پلن ها خوش آمدید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید :\n\n◽️@redashinidime", $manage_server);
     }
     
     elseif ($data == 'close_panel') {
@@ -931,9 +984,9 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
         // sendMessage($from_id, "{$test_account_setting['status']} - {$test_account_setting['panel']} - {$test_account_setting['volume']} - {$test_account_setting['time']}");
         // exit();
         if (isset($text)) {
-            sendMessage($from_id, "⏱ به تنظیمات اکانت تست خوش آمدید.\n\n🟢 حجم را به صورت GB به ربات ارسال کنید | برای مثال 200 مگ : 0.2\n🟢 زمان را به صورت ساعت ارسال کنید | برای مثال 5 ساعت : 5\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید :\n◽️@ZanborPanel", $manage_test_account);
+            sendMessage($from_id, "⏱ به تنظیمات اکانت تست خوش آمدید.\n\n🟢 حجم را به صورت GB به ربات ارسال کنید | برای مثال 200 مگ : 0.2\n🟢 زمان را به صورت ساعت ارسال کنید | برای مثال 5 ساعت : 5\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید :\n◽️@redashinidime", $manage_test_account);
         } else {
-            editMessage($from_id, "⏱ به تنظیمات اکانت تست خوش آمدید.\n\n🟢 حجم را به صورت GB به ربات ارسال کنید | برای مثال 200 مگ : 0.2\n🟢 زمان را به صورت ساعت ارسال کنید | برای مثال 5 ساعت : 5\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید :\n◽️@ZanborPanel", $message_id, $manage_test_account);
+            editMessage($from_id, "⏱ به تنظیمات اکانت تست خوش آمدید.\n\n🟢 حجم را به صورت GB به ربات ارسال کنید | برای مثال 200 مگ : 0.2\n🟢 زمان را به صورت ساعت ارسال کنید | برای مثال 5 ساعت : 5\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید :\n◽️@redashinidime", $message_id, $manage_test_account);
         }
     }
     
@@ -955,7 +1008,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
             [['text' => $test_account_setting['volume'] . ' GB', 'callback_data' => 'change_test_account_volume'], ['text' => '▫️حجم :', 'callback_data' => 'null']],
             [['text' => $test_account_setting['time'] . ' ساعت', 'callback_data' => 'change_test_account_time'], ['text' => '▫️زمان :', 'callback_data' => 'null']],
         ]]);
-        editMessage($from_id, "⏱ به تنظیمات اکانت تست خوش آمدید.\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید :\n◽️@ZanborPanel", $message_id, $manage_test_account);
+        editMessage($from_id, "⏱ به تنظیمات اکانت تست خوش آمدید.\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید :\n◽️@redashinidime", $message_id, $manage_test_account);
     }
     
     elseif ($data == 'change_test_account_volume') {
@@ -975,7 +1028,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
                     [['text' => $text . ' GB', 'callback_data' => 'change_test_account_volume'], ['text' => '▫️حجم :', 'callback_data' => 'null']],
                     [['text' => $test_account_setting['time'] . ' ساعت', 'callback_data' => 'change_test_account_time'], ['text' => '▫️زمان :', 'callback_data' => 'null']],
                 ]]);
-                sendMessage($from_id, "✅ عملیات تغییرات با موفقیت انجام شد.\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید .\n◽️@ZanborPanel", $manage_test_account);
+                sendMessage($from_id, "✅ عملیات تغییرات با موفقیت انجام شد.\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید .\n◽️@redashinidime", $manage_test_account);
             } else {
                 sendMessage($from_id, "❌ ورودی ارسالی اشتباه است !", $back_account_test);
             }
@@ -999,7 +1052,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
                     [['text' => $test_account_setting['volume'] . ' GB', 'callback_data' => 'change_test_account_volume'], ['text' => '▫️حجم :', 'callback_data' => 'null']],
                     [['text' => $text . ' ساعت', 'callback_data' => 'change_test_account_time'], ['text' => '▫️زمان :', 'callback_data' => 'null']],
                 ]]);
-                sendMessage($from_id, "✅ عملیات تغییرات با موفقیت انجام شد.\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید .\n◽️@ZanborPanel", $manage_test_account);
+                sendMessage($from_id, "✅ عملیات تغییرات با موفقیت انجام شد.\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید .\n◽️@redashinidime", $manage_test_account);
             } else {
                 sendMessage($from_id, "❌ ورودی ارسالی اشتباه است !", $back_account_test);
             }
@@ -1034,7 +1087,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
                 [['text' => $test_account_setting['volume'] . ' GB', 'callback_data' => 'change_test_account_volume'], ['text' => '▫️حجم :', 'callback_data' => 'null']],
                 [['text' => $test_account_setting['time'] . ' ساعت', 'callback_data' => 'change_test_account_time'], ['text' => '▫️زمان :', 'callback_data' => 'null']],
             ]]);
-            editMessage($from_id, "✅ عملیات تغییرات با موفقیت انجام شد.\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید .\n◽️@ZanborPanel", $message_id, $manage_test_account);
+            editMessage($from_id, "✅ عملیات تغییرات با موفقیت انجام شد.\n\n👇🏻 یکی از گزینه های زیر را انتخاب کنید .\n◽️@redashinidime", $message_id, $manage_test_account);
         } else {
             alert('❌ پنل مورد نظر یافت نشد !');
         }
@@ -1118,20 +1171,46 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
     }
     
     elseif ($user['step'] == 'send_password_sanayi') {
-        step('none');
-        $info = explode("\n", file_get_contents('add_panel.txt'));
-        $response = loginPanelSanayi($info[1], $info[2], $text);
-        if ($response['success']) {
-            $code = rand(11111111, 99999999);
-            $session = str_replace([" ", "\n", "\t"], ['', '', ''], explode('session	', file_get_contents('cookie.txt'))[1]);
+    step('none');
+    $info = explode("\n", file_get_contents('add_panel.txt'));
+    $response = loginPanelSanayi($info[1], $info[2], $text);
+    if ($response['success']) {
+        $code = rand(11111111, 99999999);
+        
+        // تغییر روش گرفتن session
+        $cookie_content = file_get_contents('cookie.txt');
+        
+        // ابتدا با regex امتحان کن
+        preg_match('/3x-ui\s+([^\s\n]+)/', $cookie_content, $matches);
+        
+        if(isset($matches[1])) {
+            $session = trim($matches[1]);
+        } else {
+            // اگر نشد، از روش parse خط به خط استفاده کن
+            $lines = explode("\n", $cookie_content);
+            foreach($lines as $line) {
+                if(strpos($line, '#') === false && !empty(trim($line))) {
+                    $parts = preg_split('/\s+/', trim($line));
+                    if(count($parts) >= 7) {
+                        $session = end($parts);
+                        break;
+                    }
+                }
+            }
+        }
+        
+        if(isset($session) && !empty($session)) {
             $sql->query("INSERT INTO `panels` (`name`, `login_link`, `username`, `password`, `token`, `code`, `status`, `type`) VALUES ('{$info[0]}', '{$info[1]}', '{$info[2]}', '$text', '$session', '$code', 'inactive', 'sanayi')");
             $sql->query("INSERT INTO `sanayi_panel_setting` (`code`, `inbound_id`, `example_link`, `flow`) VALUES ('$code', 'none', 'none', 'offflow')");
             sendMessage($from_id, "✅ ربات با موفقیت به پنل شما لاگین شد!\n\n▫️یوزرنیم : <code>{$info[2]}</code>\n▫️پسورد : <code>{$text}</code>\n▫️کد پیگیری : <code>$code</code>", $manage_server);
         } else {
-            sendMessage($from_id, "❌ لاگین به پنل با خطا مواجه شد , بعد از گذشت چند دقیقه مجددا تلاش کنید !\n\n🎯 دلایل ممکن متصل نشدن ربات به پنل شما :↓\n\n◽باز نبودن پورت مورد نظر\n◽باز نشدن آدرس ارسالی\n◽آدرس ارسالی اشتباه\n◽یوزرنیم یا پسورد اشتباه\n◽قرار گرفتن آی‌پی در بلاک لیست\n◽️باز نبودن دسترسی CURL\n◽️مشکل کلی هاست", $manage_server);
+            sendMessage($from_id, "❌ خطا در دریافت session از پنل!", $manage_server);
         }
-        foreach (['add_panel.txt', 'cookie.txt'] as $file) if (file_exists($file)) unlink($file);
+    } else {
+        sendMessage($from_id, "❌ لاگین به پنل با خطا مواجه شد , بعد از گذشت چند دقیقه مجددا تلاش کنید !", $manage_server);
     }
+    foreach (['add_panel.txt', 'cookie.txt'] as $file) if (file_exists($file)) unlink($file);
+}
     
     # ------------- marzban ------------- #
     
@@ -1450,32 +1529,51 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
     }
     
     elseif (strpos($user['step'], 'send_inbound_id') !== false) {
-        if (is_numeric($text)) {
-            $code = explode('-', $user['step'])[1];
-            $info_panel = $sql->query("SELECT * FROM `panels` WHERE `code` = '$code'")->fetch_assoc();
-            include_once 'api/sanayi.php';
-            $xui = new Sanayi($info_panel['login_link'], $info_panel['token']);
-            $id_status = json_decode($xui->checkId($text), true)['status'];
-            if ($id_status == true) {
-                step('none');
-                if ($sql->query("SELECT * FROM `sanayi_panel_setting` WHERE `code` = '$code'")->num_rows > 0) {
-                    $sql->query("UPDATE `sanayi_panel_setting` SET `inbound_id` = '$text' WHERE `code` = '$code'");
-                } else {
-                    $sql->query("INSERT INTO `sanayi_panel_setting` (`code`, `inbound_id`, `example_link`, `flow`) VALUES ('$code', '$text', 'none', 'offflow')");
-                }
-                sendMessage($from_id, "✅ با موفقیت تنظیم شد !", $manage_server);
-            } else {
-                sendMessage($from_id, "❌ اینباندی با ایدی <code>$text</code> پیدا نشد !", $back_panel);
-            }
-        } else {
-            sendMessage($from_id, "❌ مقدار ورودی باید فقط عدد باشد !", $back_panel);
+    if (is_numeric($text)) {
+        $code = explode('-', $user['step'])[1];
+        $info_panel = $sql->query("SELECT * FROM `panels` WHERE `code` = '$code'")->fetch_assoc();
+        
+        if (!$info_panel) {
+            sendMessage($from_id, "❌ پنل یافت نشد!", $back_panel);
+            exit();
         }
+        
+        include_once 'api/sanayi.php';
+        
+        // پاس دادن username و password برای refresh session
+        $xui = new Sanayi(
+            $info_panel['login_link'], 
+            $info_panel['token'],
+            $info_panel['username'],
+            $info_panel['password'],
+            $code
+        );
+        
+        $check_result = $xui->checkId($text);
+        $id_response = json_decode($check_result, true);
+        
+        if (isset($id_response['error'])) {
+            sendMessage($from_id, "❌ خطا در بررسی اینباند: " . $id_response['error'], $back_panel);
+        } elseif ($id_response['status'] == true) {
+            step('none');
+            if ($sql->query("SELECT * FROM `sanayi_panel_setting` WHERE `code` = '$code'")->num_rows > 0) {
+                $sql->query("UPDATE `sanayi_panel_setting` SET `inbound_id` = '$text' WHERE `code` = '$code'");
+            } else {
+                $sql->query("INSERT INTO `sanayi_panel_setting` (`code`, `inbound_id`, `example_link`, `flow`) VALUES ('$code', '$text', 'none', 'offflow')");
+            }
+            sendMessage($from_id, "✅ با موفقیت تنظیم شد !", $manage_server);
+        } else {
+            sendMessage($from_id, "❌ اینباندی با آیدی <code>$text</code> پیدا نشد !", $back_panel);
+        }
+    } else {
+        sendMessage($from_id, "❌ مقدار ورودی باید فقط عدد باشد !", $back_panel);
     }
+}
     
     elseif (strpos($data, 'set_example_link_sanayi') !== false) {
         $code = explode('-', $data)[1];
         step('set_example_link_sanayi-'.$code);
-        sendMessage($from_id, "✏️ نمونه سرویس خود را با توجه به توضیحات زیر ارسال کنید :\n\n▫️به جای جاهای متغیر هر قسمت در لینک سرویس ارسالی مقدار s1 و %s2 و ...% رو جایگزین کنید.\n\nبرای مثال لینک دریافتی :\n\n<code>vless://a8eff4a8-226d3343bbf-9e9d-a35f362c4cb4@1.1.1.1:2053?security=reality&type=grpc&host=&headerType=&serviceName=xyz&sni=cdn.discordapp.com&fp=chrome&pbk=SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc&sid=&spx=#ZanborPAnel</code>\n\nو لینک ارسالی شما به ربات باید به شرح زیر باشد ( نمونه ) :\n\n<code>vless://%s1@%s2?security=reality&type=grpc&host=&headerType=&serviceName=xyz&sni=cdn.discordapp.com&fp=chrome&pbk=SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc&sid=&spx=#%s3</code>\n\n⚠️ به صورت صحیح ارسال کنید در غیر این صورت ربات موقع خرید سرویس با خطا مواجه خواهد شد", $back_panel);
+        sendMessage($from_id, "✏️ نمونه سرویس خود را با توجه به توضیحات زیر ارسال کنید :\n\n▫️به جای جاهای متغیر هر قسمت در لینک سرویس ارسالی مقدار s1 و %s2 و ...% رو جایگزین کنید.\n\nبرای مثال لینک دریافتی :\n\n<code>vless://a8eff4a8-226d3343bbf-9e9d-a35f362c4cb4@1.1.1.1:2053?security=reality&type=grpc&host=&headerType=&serviceName=xyz&sni=cdn.discordapp.com&fp=chrome&pbk=SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc&sid=&spx=#redashinidime</code>\n\nو لینک ارسالی شما به ربات باید به شرح زیر باشد ( نمونه ) :\n\n<code>vless://%s1@%s2?security=reality&type=grpc&host=&headerType=&serviceName=xyz&sni=cdn.discordapp.com&fp=chrome&pbk=SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc&sid=&spx=#%s3</code>\n\n⚠️ به صورت صحیح ارسال کنید در غیر این صورت ربات موقع خرید سرویس با خطا مواجه خواهد شد", $back_panel);
     }
     
     elseif (strpos($user['step'], 'set_example_link_sanayi') !== false) {
@@ -2186,9 +2284,9 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
     
     elseif ($text == '🚫 مدیریت ضد اسپم' or $data == 'back_spam') {
         if (isset($text)) {
-            sendMessage($from_id, "🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@ZanborPanel", $manage_spam);
+            sendMessage($from_id, "🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@redashinidime", $manage_spam);
         } else {
-            editMessage($from_id, "🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@ZanborPanel", $message_id, $manage_spam);
+            editMessage($from_id, "🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@redashinidime", $message_id, $manage_spam);
         }
     }
     
@@ -2205,7 +2303,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
             [['text' => $spam_setting['time'] . ' ثانیه', 'callback_data' => 'change_time_spam'], ['text' => '▫️زمان : ', 'callback_data' => 'null']],
             [['text' => $spam_setting['count_message'] . ' عدد', 'callback_data' => 'change_count_spam'], ['text' => '▫️تعداد پیام : ', 'callback_data' => 'null']],
         ]]);
-        editMessage($from_id, "🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@ZanborPanel", $message_id, $manage_spam);
+        editMessage($from_id, "🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@redashinidime", $message_id, $manage_spam);
     }
     
     elseif ($data == 'change_type_spam') {
@@ -2221,7 +2319,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
             [['text' => $spam_setting['time'] . ' ثانیه', 'callback_data' => 'change_time_spam'], ['text' => '▫️زمان : ', 'callback_data' => 'null']],
             [['text' => $spam_setting['count_message'] . ' عدد', 'callback_data' => 'change_count_spam'], ['text' => '▫️تعداد پیام : ', 'callback_data' => 'null']],
         ]]);
-        editMessage($from_id, "🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@ZanborPanel", $message_id, $manage_spam);
+        editMessage($from_id, "🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@redashinidime", $message_id, $manage_spam);
     }
     
     elseif ($data == 'change_count_spam') {
@@ -2239,7 +2337,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
                 [['text' => $spam_setting['time'] . ' ثانیه', 'callback_data' => 'change_time_spam'], ['text' => '▫️زمان : ', 'callback_data' => 'null']],
                 [['text' => $text . ' عدد', 'callback_data' => 'change_count_spam'], ['text' => '▫️تعداد پیام : ', 'callback_data' => 'null']],
             ]]);
-            sendMEssage($from_id, "✅ تغییرات با موفقیت انجام شد !\n🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@ZanborPanel", $manage_spam);
+            sendMEssage($from_id, "✅ تغییرات با موفقیت انجام شد !\n🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@redashinidime", $manage_spam);
         } else {
             sendMessage($from_id, "❌ عدد ارسالی شما اشتباه است !", $back_spam);
         }
@@ -2260,7 +2358,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
                 [['text' => $text . ' ثانیه', 'callback_data' => 'change_time_spam'], ['text' => '▫️زمان : ', 'callback_data' => 'null']],
                 [['text' => $spam_setting['count_message'] . ' عدد', 'callback_data' => 'change_count_spam'], ['text' => '▫️تعداد پیام : ', 'callback_data' => 'null']],
             ]]);
-            sendMEssage($from_id, "✅ تغییرات با موفقیت انجام شد !\n🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@ZanborPanel", $manage_spam);
+            sendMEssage($from_id, "✅ تغییرات با موفقیت انجام شد !\n🚫 به بخش مدیریت ضد اسپم ربات خوش آمدید!\n\n✏️ با کلیک بر روی هر کدام از دکمه های سمت چپ, میتوانید مقدار فعلی را تغییر دهید.\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@redashinidime", $manage_spam);
         } else {
             sendMessage($from_id, "❌ عدد ارسالی شما اشتباه است !", $back_spam);
         }
@@ -2463,9 +2561,9 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
     elseif ($text == '🎁 مدیریت کد تخفیف' or $data == 'back_copen') {
         step('none');
         if (isset($text)) {
-            sendMessage($from_id, "🎁 به بخش مدیریت کد تخفیف ربات خوش آمدید!\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@ZanborPanel", $manage_copens);
+            sendMessage($from_id, "🎁 به بخش مدیریت کد تخفیف ربات خوش آمدید!\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@redashinidime", $manage_copens);
         } else {
-            editMessage($from_id, "🎁 به بخش مدیریت کد تخفیف ربات خوش آمدید!\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@ZanborPanel", $message_id, $manage_copens);
+            editMessage($from_id, "🎁 به بخش مدیریت کد تخفیف ربات خوش آمدید!\n\n👇🏻یکی از گزینه های زیر را انتخاب کنید : \n◽️@redashinidime", $message_id, $manage_copens);
         }
     }
     
@@ -2512,7 +2610,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
             }
             $key[] = [['text' => '🔙 بازگشت', 'callback_data' => 'back_copen']];
             $key = json_encode(['inline_keyboard' => $key]);
-            editMessage($from_id, "✏️ لیست همه ک تخفیف ها به شرح زیر است :\n\n⬅️ با کلیک بر روی هر کدام میتوانید مقدار فعلیشان را تغییر دهید.\n◽️@ZanborPanel", $message_id, $key);
+            editMessage($from_id, "✏️ لیست همه ک تخفیف ها به شرح زیر است :\n\n⬅️ با کلیک بر روی هر کدام میتوانید مقدار فعلیشان را تغییر دهید.\n◽️@redashinidime", $message_id, $key);
         } else {
             alert('❌ هیچ کد تخفیفی در ربات ثبت نشده است !');
         }
@@ -2530,7 +2628,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
             }
             $key[] = [['text' => '🔙 بازگشت', 'callback_data' => 'back_copen']];
             $key = json_encode(['inline_keyboard' => $key]);
-            editMessage($from_id, "✏️ لیست همه ک تخفیف ها به شرح زیر است :\n\n⬅️ با کلیک بر روی هر کدام میتوانید مقدار فعلیشان را تغییر دهید.\n◽️@ZanborPanel", $message_id, $key);
+            editMessage($from_id, "✏️ لیست همه ک تخفیف ها به شرح زیر است :\n\n⬅️ با کلیک بر روی هر کدام میتوانید مقدار فعلیشان را تغییر دهید.\n◽️@redashinidime", $message_id, $key);
         } else {
             editMessage($from_id, "❌ هیچ کد تخفیف دیگری وجود ندارد.", $message_id, $manage_copens);
         }
@@ -2558,7 +2656,7 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
             }
             $key[] = [['text' => '🔙 بازگشت', 'callback_data' => 'back_copen']];
             $key = json_encode(['inline_keyboard' => $key]);
-            editMessage($from_id, "✏️ لیست همه ک تخفیف ها به شرح زیر است :\n\n⬅️ با کلیک بر روی هر کدام میتوانید مقدار فعلیشان را تغییر دهید.\n◽️@ZanborPanel", $message_id, $key);
+            editMessage($from_id, "✏️ لیست همه ک تخفیف ها به شرح زیر است :\n\n⬅️ با کلیک بر روی هر کدام میتوانید مقدار فعلیشان را تغییر دهید.\n◽️@redashinidime", $message_id, $key);
         } else {
             editMessage($from_id, "❌ هیچ کد تخفیف دیگری وجود ندارد.", $message_id, $manage_copens);
         }
@@ -2707,10 +2805,3 @@ if ($from_id == $config['dev'] or in_array($from_id, $admins)) {
         sendMessage($from_id, "🔰لیست ادمین های ربات به شرح زیر است :\n\n🔎 تعداد کل ادمین ها : <code>$count</code>", $key);
     }
 }
-
-/**
-* Project name: ZanborPanel
-* Channel: @ZanborPanel
-* Group: @ZanborPanelGap
- * Version: 2.5
-**/
